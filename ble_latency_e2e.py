@@ -6,6 +6,7 @@
 """
 import asyncio
 import statistics
+import math
 import sys
 import time
 
@@ -13,8 +14,6 @@ import serial
 from bleak import BleakClient, BleakScanner
 
 NOTIFY_CHAR = "0000fff1-0000-1000-8000-00805f9b34fb"
-WRITE_CHAR = "0000fff2-0000-1000-8000-00805f9b34fb"
-UNLOCK = bytes.fromhex("5500078894001afe")
 COM = sys.argv[1] if len(sys.argv) > 1 else "COM4"
 SAMPLES = 25
 
@@ -48,7 +47,6 @@ async def main():
     async with BleakClient(dev, timeout=20.0) as client:
         await client.start_notify(NOTIFY_CHAR, meter.on_notify)
         await asyncio.sleep(0.4)
-        await client.write_gatt_char(WRITE_CHAR, UNLOCK, response=False)
         await asyncio.sleep(1.0)
 
         # 预热
@@ -83,9 +81,10 @@ async def main():
     print(f"最小       {d[0]:.2f} ms")
     print(f"中位       {statistics.median(d):.2f} ms")
     print(f"平均       {statistics.mean(d):.2f} ms")
-    print(f"P90        {d[min(len(d)-1, int(len(d)*0.9))]:.2f} ms")
+    print(f"P90        {d[math.ceil(len(d)*0.9)-1]:.2f} ms")
     print(f"最大       {d[-1]:.2f} ms")
-    print(f"标准差     {statistics.pstdev(d):.2f} ms")
+    if len(d) > 1:
+        print(f"标准差     {statistics.pstdev(d):.2f} ms")
     return 0
 
 
